@@ -36,7 +36,8 @@ class GhostFilesystem:
         if not isinstance(relative_path, (str, Path)):
             raise GhostFilesystemError("path must be a relative string")
 
-        requested = Path(relative_path)
+        # Accept Windows-style backslashes on every OS, so copied paths work once deployed on Linux.
+        requested = Path(str(relative_path).replace("\\", "/"))
         if requested.is_absolute():
             raise GhostFilesystemError("absolute paths are not allowed")
 
