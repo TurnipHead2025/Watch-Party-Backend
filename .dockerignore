@@ -1,0 +1,22 @@
+# Build output (Docker builds its own)
+target/
+
+# Secrets - never put these in an image
+.env
+.env.*
+
+# Private chat histories
+backend/chat_history.json
+backend/demo_histories/
+
+# Python leftovers
+**/__pycache__/
+**/*.pyc
+.venv/
+
+# Git and editor files
+.git/
+.github/
+.vscode/
+.idea/
+*.iml
