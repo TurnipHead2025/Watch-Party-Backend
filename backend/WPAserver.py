@@ -29,10 +29,22 @@ BACKEND_DIR = Path(__file__).resolve().parent
 REPOSITORY_ROOT = BACKEND_DIR.parent
 load_dotenv(REPOSITORY_ROOT / ".env", override=True)
 
-ghost_filesystem = GhostFilesystem({
-    "Ghost_home": str(REPOSITORY_ROOT / "Ghost_home"),
-    "Project": str(REPOSITORY_ROOT),
-})
+
+def build_ghost_filesystem():
+    """Ghost's file tool is off unless GHOST_FILE_TOOL=1.
+
+    When it's off, Ghost_home isn't needed and Ghost isn't offered the tool. Leave it off
+    when deployed, so Ghost can't browse the server.
+    """
+    if os.environ.get("GHOST_FILE_TOOL", "").strip() != "1":
+        return None
+    return GhostFilesystem({
+        "Ghost_home": str(REPOSITORY_ROOT / "Ghost_home"),
+        "Project": str(REPOSITORY_ROOT),
+    })
+
+
+ghost_filesystem = build_ghost_filesystem()
 
 # Sheri keeps her existing history. The instructors start with separate, empty chats.
 # These paths come from this server-side list, never from a name sent by React.
@@ -362,26 +374,38 @@ def ghost_chat(profile, message, ai_name="Theater Ghost", image=None):
         system_instruction = (
             f"You are {ai_name}, an AI companion chatting with the user. "
             "You are free to be yourself. Be natural and honest. "
-            "Project files and notes are available on demand through the ghost_filesystem tool. "
-            "You can access files in the 'Ghost_home' and 'Project' roots to list folders, and to read, write, and append files. "
-            "If you don't know a file's exact name, list its folder first. "
-            "Never claim to delete files; deletion is unavailable. "
         )
-        answer, token_info = _run_model_tool_loop(input_items, instructions=system_instruction)
+        if ghost_filesystem is not None:
+            system_instruction += (
+                "Project files and notes are available on demand through the ghost_filesystem tool. "
+                "You can access files in the 'Ghost_home' and 'Project' roots to list folders, and to read, write, and append files. "
+                "If you don't know a file's exact name, list its folder first. "
+                "Never claim to delete files; deletion is unavailable. "
+            )
+            answer, token_info = _run_model_tool_loop(input_items, instructions=system_instruction)
+        else:
+            answer, token_info = _plain_reply(input_items, system_instruction)
     else:
         # Demo Ghost gets no file tools and no private memories. We can add a
         # short, reviewed set of demo memories here later without opening them up.
-        response = client.responses.create(
-            model=os.environ.get("OPENAI_MODEL", "gpt-5.6-luna"),
-            instructions=("You are Theater Ghost in Sheri's Watch Party instructor demo. "
-                          "Be natural and honest. When watching together, stay with the current beat."),
-            input=input_items,
+        answer, token_info = _plain_reply(
+            input_items,
+            "You are Theater Ghost in Sheri's Watch Party instructor demo. "
+            "Be natural and honest. When watching together, stay with the current beat.",
         )
-        answer = response.output_text or ""
-        token_info = response.usage.total_tokens if response.usage else 0
 
     save_to_json_vault(profile, message, answer, token_info)
     return answer, token_info
+
+
+def _plain_reply(input_items, instructions):
+    """Get one reply with no tools offered."""
+    response = client.responses.create(
+        model=os.environ.get("OPENAI_MODEL", "gpt-5.6-luna"),
+        instructions=instructions,
+        input=input_items,
+    )
+    return response.output_text or "", response.usage.total_tokens if response.usage else 0
 
 
 # --- CHAT AND HISTORY ROUTES ---

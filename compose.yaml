@@ -25,6 +25,20 @@ services:
       WATCH_PARTY_INTERNAL_KEY: ${WATCH_PARTY_INTERNAL_KEY}
     ports:
       - "8080:8080"
+      
+
+  wpaserver:
+    build: ./backend
+    image: wpaserver:local
+    depends_on:
+      - api
+    env_file: .env
+    environment:
+      WATCH_PARTY_API_URL: http://api:8080
+      AIUI_COOKIE_SECURE: "0"
+    ports:
+      - "5001:5001"
+    
 
 volumes:
   mysql_data:

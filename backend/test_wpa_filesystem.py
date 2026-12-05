@@ -10,6 +10,7 @@ with (
     patch("dotenv.load_dotenv"),
     patch("openai.OpenAI"),
     patch("tiktoken.get_encoding"),
+    patch.dict(os.environ, {"GHOST_FILE_TOOL": "1"}),
 ):
     import WPAserver
 
@@ -68,6 +69,40 @@ class ModelToolLoopTest(unittest.TestCase):
         with patch.object(WPAserver.client.responses, "create", return_value=response) as create:
             self.assertEqual(WPAserver._run_model_tool_loop([]), ("Hi!", 0))
         create.assert_called_once()
+
+
+class GhostFileToolSettingTest(unittest.TestCase):
+    def test_file_tool_is_off_unless_set_to_1(self):
+        for value in (None, "", "0", "yes"):
+            env = {k: v for k, v in os.environ.items() if k != "GHOST_FILE_TOOL"}
+            if value is not None:
+                env["GHOST_FILE_TOOL"] = value
+            with patch.dict(os.environ, env, clear=True), \
+                    patch.object(WPAserver, "GhostFilesystem") as filesystem:
+                self.assertIsNone(WPAserver.build_ghost_filesystem(), value)
+            filesystem.assert_not_called()
+
+    def test_file_tool_on_uses_ghost_home_and_project(self):
+        with patch.dict(os.environ, {"GHOST_FILE_TOOL": "1"}), \
+                patch.object(WPAserver, "GhostFilesystem") as filesystem:
+            WPAserver.build_ghost_filesystem()
+        roots = filesystem.call_args.args[0]
+        self.assertEqual(set(roots), {"Ghost_home", "Project"})
+
+    def test_chat_with_tool_off_offers_no_tools_or_file_instructions(self):
+        reply = SimpleNamespace(output_text="Hello!", usage=SimpleNamespace(total_tokens=4))
+        with (
+            patch.object(WPAserver, "ghost_filesystem", None),
+            patch.object(WPAserver, "build_rolling_context", return_value=[]),
+            patch.object(WPAserver, "_run_model_tool_loop") as tool_loop,
+            patch.object(WPAserver.client.responses, "create", return_value=reply) as create,
+            patch.object(WPAserver, "save_to_json_vault"),
+        ):
+            self.assertEqual(WPAserver.ghost_chat("sheri", "hi"), ("Hello!", 4))
+        tool_loop.assert_not_called()
+        request = create.call_args.kwargs
+        self.assertNotIn("tools", request)
+        self.assertNotIn("ghost_filesystem", request["instructions"])
 
 
 class GhostFilesystemConfigurationTest(unittest.TestCase):

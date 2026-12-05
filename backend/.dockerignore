@@ -1,0 +1,15 @@
+# Private chat histories
+chat_history.json
+demo_histories/
+
+# Secrets
+.env
+.env.*
+
+# Python leftovers
+__pycache__/
+*.pyc
+.venv/
+
+# Tests don't need to be in the running image
+test_*.py
