@@ -202,6 +202,12 @@ class GhostFilesystemConfigurationTest(unittest.TestCase):
         self.assertIn("'Ghost_home' and 'Project'", instructions)
 
 
+class ProfileSettingsTest(unittest.TestCase):
+    def test_every_passcode_profile_has_its_own_history_file(self):
+        self.assertEqual(set(WPAserver.PASSCODE_VARS), set(WPAserver.HISTORY_PATHS))
+        self.assertEqual(len(set(WPAserver.HISTORY_PATHS.values())), len(WPAserver.HISTORY_PATHS))
+
+
 class WatchPartyProxyTest(unittest.TestCase):
     KEY = "k" * 40
 

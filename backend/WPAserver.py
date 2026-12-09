@@ -48,15 +48,23 @@ ghost_filesystem = build_ghost_filesystem()
 
 # Sheri keeps her existing history. The instructors start with separate, empty chats.
 # These paths come from this server-side list, never from a name sent by React.
+# When deployed, HISTORY_DIR points at a volume so chats survive redeploys.
+HISTORY_DIR = Path(os.environ.get("HISTORY_DIR", "").strip() or BACKEND_DIR)
 HISTORY_PATHS = {
-    "sheri": BACKEND_DIR / "chat_history.json",
-    "instructor_1": BACKEND_DIR / "demo_histories" / "instructor_1.json",
-    "instructor_2": BACKEND_DIR / "demo_histories" / "instructor_2.json",
+    "sheri": HISTORY_DIR / "chat_history.json",
+    "instructor_1": HISTORY_DIR / "demo_histories" / "instructor_1.json",
+    "instructor_2": HISTORY_DIR / "demo_histories" / "instructor_2.json",
+    "AIUI_PROFILE_1": HISTORY_DIR / "demo_histories" / "profile_1.json",
+    "AIUI_PROFILE_2": HISTORY_DIR / "demo_histories" / "profile_2.json",
+    "AIUI_PROFILE_3": HISTORY_DIR / "demo_histories" / "profile_3.json",
 }
 PASSCODE_VARS = {
     "sheri": "AIUI_SHERI_PASSCODE",
     "instructor_1": "AIUI_INSTRUCTOR_1_PASSCODE",
     "instructor_2": "AIUI_INSTRUCTOR_2_PASSCODE",
+    "AIUI_PROFILE_1": "AIUI_PROFILE_1_PASSCODE",
+    "AIUI_PROFILE_2": "AIUI_PROFILE_2_PASSCODE",
+    "AIUI_PROFILE_3": "AIUI_PROFILE_3_PASSCODE",
 }
 HISTORY_LOCK = Lock()
 MAX_CONTEXT_TOKENS = int(os.environ.get("MAX_CONTEXT_TOKENS", "60000"))
